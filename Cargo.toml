@@ -16,6 +16,7 @@ app = [
     "dep:chrono",
     "dep:clap",
     "dep:parquet",
+    "dep:percent-encoding",
     "dep:prometheus-client",
     "dep:humantime-serde",
     "dep:reqwest",
@@ -36,6 +37,7 @@ axum = { version = "0.8", optional = true }
 chrono = { version = "0.4", default-features = false, features = ["clock"], optional = true }
 clap = { version = "4", features = ["derive"], optional = true }
 parquet = { version = "59", features = ["arrow", "zstd"], optional = true }
+percent-encoding = { version = "2", optional = true }
 prometheus-client = { version = "0.25", optional = true }
 humantime-serde = { version = "1", optional = true }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"], optional = true }

@@ -2357,6 +2357,7 @@ dependencies = [
  "clap",
  "humantime-serde",
  "parquet",
+ "percent-encoding",
  "prometheus-client",
  "reqwest",
  "serde",
