@@ -96,8 +96,8 @@ impl ActionClient {
         expectation: Option<(&str, &serde_json::Value)>,
         deadline: Option<Instant>,
     ) -> ActionOutcome {
-        let username = url.username().to_string();
-        let password = url.password().map(str::to_string);
+        let username = decode_userinfo(url.username());
+        let password = url.password().map(decode_userinfo);
         let mut request_url = url.clone();
         if request_url.set_username("").is_err() || request_url.set_password(None).is_err() {
             return ActionOutcome::Failure {
@@ -264,6 +264,16 @@ fn error_category(error: &reqwest::Error) -> &'static str {
     }
 }
 
+/// Returns URL user info as plain text for basic authentication.
+///
+/// A URL stores its username and password percent-encoded, so a password such as
+/// `p@ss` is `p%40ss` in the URL and must be decoded before it is sent.
+fn decode_userinfo(text: &str) -> String {
+    percent_encoding::percent_decode_str(text)
+        .decode_utf8_lossy()
+        .into_owned()
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::{Arc, Mutex};
@@ -341,6 +351,28 @@ mod tests {
         assert_eq!(
             seen.lock().expect("seen").as_deref(),
             Some("POST /relay/on?token=secret|Basic dXNlcjpwYXNz")
+        );
+    }
+
+    #[tokio::test]
+    async fn percent_encoded_userinfo_is_decoded_for_basic_auth() {
+        let seen = Arc::new(Mutex::new(None));
+        let mut url = server(200, Some(Arc::clone(&seen))).await;
+        url.set_path("/relay/on");
+        // The URL keeps these percent-encoded: `us%3Aer`, `p%40ss%25`.
+        url.set_username("us:er").expect("set username");
+        url.set_password(Some("p@ss%")).expect("set password");
+
+        assert!(matches!(
+            client(false)
+                .execute("relay", BinaryState::On, 0, &request(url), None)
+                .await,
+            ActionOutcome::Success { status: 200 }
+        ));
+        // base64("us:er:p@ss%")
+        assert_eq!(
+            seen.lock().expect("seen").as_deref(),
+            Some("POST /relay/on|Basic dXM6ZXI6cEBzcyU=")
         );
     }
 
